@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="A premium release notes tracker and social sharing broadcaster for Google Cloud BigQuery. Inspect updates and tweet about them instantly.">
+    <title>BigQuery Pulse | Release Notes Tracker</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+    <!-- Background Elements for Visual Depth -->
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+
+    <div class="app-container">
+        <!-- Floating Glassmorphic Header -->
+        <header class="app-header">
+            <div class="header-brand">
+                <div class="logo-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM13 17H11V15H13V17ZM13 13H11V7H13V13Z" fill="url(#logo-grad)"/>
+                        <defs>
+                            <linearGradient id="logo-grad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+                                <stop stop-color="#38bdf8"/>
+                                <stop offset="1" stop-color="#818cf8"/>
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="header-title">BigQuery Pulse</h1>
+                    <p class="header-subtitle">Real-time Release Tracker & Broadcaster</p>
+                </div>
+            </div>
+            
+            <div class="header-controls">
+                <div class="status-indicator">
+                    <span class="pulse-dot"></span>
+                    <span id="last-updated-text">Updating...</span>
+                </div>
+                <button id="refresh-btn" class="btn btn-primary" title="Refresh Release Notes">
+                    <span class="btn-icon">
+                        <svg class="refresh-spinner" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+                        </svg>
+                    </span>
+                    <span>Refresh</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Stats Counter Panel -->
+        <section class="stats-panel card" id="stats-panel">
+            <div class="stat-item">
+                <span class="stat-label">Total Updates</span>
+                <span class="stat-val" id="stat-total">0</span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-item feature">
+                <span class="stat-label">Features</span>
+                <span class="stat-val" id="stat-features">0</span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-item breaking">
+                <span class="stat-label">Breaking</span>
+                <span class="stat-val" id="stat-breaking">0</span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-item announcement">
+                <span class="stat-label">Announcements</span>
+                <span class="stat-val" id="stat-announcements">0</span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-item issue">
+                <span class="stat-label">Issues & Changes</span>
+                <span class="stat-val" id="stat-issues">0</span>
+            </div>
+        </section>
+
+        <!-- Main Workspace: Feed + Tweet Panel -->
+        <main class="app-workspace">
+            
+            <!-- Left Panel: Release Notes Feed -->
+            <section class="feed-section">
+                <!-- Search & Filters -->
+                <div class="filter-bar card">
+                    <div class="search-box">
+                        <span class="search-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="11" cy="11" r="8"></circle>
+                                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                            </svg>
+                        </span>
+                        <input type="text" id="search-input" placeholder="Search updates (e.g. 'Gemini', 'UDF', 'Iceberg')..." aria-label="Search updates">
+                    </div>
+                    
+                    <div class="filter-tags" id="filter-tags">
+                        <button class="filter-tag active" data-type="all">All</button>
+                        <button class="filter-tag" data-type="Feature">Features</button>
+                        <button class="filter-tag" data-type="Announcement">Announcements</button>
+                        <button class="filter-tag" data-type="Breaking">Breaking</button>
+                        <button class="filter-tag" data-type="Issue">Issues</button>
+                        <button class="filter-tag" data-type="Change">Changes</button>
+                    </div>
+                </div>
+
+                <!-- Feed Loader -->
+                <div class="feed-loader" id="feed-loader">
+                    <div class="spinner-container">
+                        <svg class="loading-ring" width="50" height="50" viewBox="0 0 50 50">
+                            <circle class="ring-bg" cx="25" cy="25" r="20" fill="none" stroke-width="4"></circle>
+                            <circle class="ring-loader" cx="25" cy="25" r="20" fill="none" stroke-width="4"></circle>
+                        </svg>
+                        <p>Syncing release notes from Google Cloud...</p>
+                    </div>
+                </div>
+
+                <!-- Empty State -->
+                <div class="empty-state card hidden" id="empty-state">
+                    <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="8" y1="12" x2="16" y2="12"></line>
+                    </svg>
+                    <h3>No release notes found</h3>
+                    <p>Try resetting filters or adjusting your search query.</p>
+                </div>
+
+                <!-- Real Feed List -->
+                <div class="notes-feed" id="notes-feed">
+                    <!-- Cards will be dynamically injected here -->
+                </div>
+            </section>
+
+            <!-- Right Panel: Broadcaster Details & Tweet Composer -->
+            <aside class="broadcaster-section">
+                <div class="sticky-panel-container">
+                    
+                    <!-- Showcase Detail Card -->
+                    <div class="card broadcaster-card" id="broadcaster-card">
+                        
+                        <!-- Default placeholder state -->
+                        <div class="composer-placeholder" id="composer-placeholder">
+                            <div class="placeholder-art">
+                                <svg width="80" height="80" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z" fill="url(#twitter-grad)" />
+                                    <defs>
+                                        <linearGradient id="twitter-grad" x1="2" y1="4" x2="22" y2="20" gradientUnits="userSpaceOnUse">
+                                            <stop stop-color="#38bdf8"/>
+                                            <stop offset="1" stop-color="#ec4899"/>
+                                        </linearGradient>
+                                    </defs>
+                                </svg>
+                            </div>
+                            <h3>Release Broadcaster</h3>
+                            <p>Select any release note update from the feed to review details, format, and tweet about it directly to your followers.</p>
+                        </div>
+
+                        <!-- Active Tweet Composer State -->
+                        <div class="composer-active hidden" id="composer-active">
+                            <div class="composer-header">
+                                <div class="composer-badge" id="composer-type-badge">Feature</div>
+                                <span class="composer-date" id="composer-date-text">June 17, 2026</span>
+                            </div>
+
+                            <div class="composer-detail-body">
+                                <h4 class="detail-subtitle">Original Text Preview</h4>
+                                <div class="detail-html-preview" id="composer-html-preview">
+                                    <!-- HTML Content goes here -->
+                                </div>
+                            </div>
+
+                            <div class="tweet-editor-container">
+                                <div class="editor-header">
+                                    <h4 class="editor-title">Draft Tweet</h4>
+                                    <!-- Quick Formatting Presets -->
+                                    <div class="preset-selectors">
+                                        <button class="btn-preset active" id="preset-summary" title="Short descriptive summary">Summary</button>
+                                        <button class="btn-preset" id="preset-quote" title="Detailed quote format">Quote</button>
+                                        <button class="btn-preset" id="preset-emoji" title="Expressive bullet-point style">🔥 Emoji</button>
+                                    </div>
+                                </div>
+                                
+                                <textarea id="tweet-textarea" class="tweet-textarea" placeholder="What's happening? Compose your update here..." aria-label="Compose Tweet"></textarea>
+                                
+                                <div class="editor-footer">
+                                    <div class="char-counter">
+                                        <svg class="progress-ring" width="28" height="28">
+                                            <circle class="progress-ring-bg" stroke="#334155" stroke-width="3" fill="transparent" r="11" cx="14" cy="14"/>
+                                            <circle class="progress-ring-loader" id="char-progress" stroke="#38bdf8" stroke-width="3" fill="transparent" r="11" cx="14" cy="14"/>
+                                        </svg>
+                                        <span id="char-count-text">280</span>
+                                    </div>
+                                    <button id="tweet-btn" class="btn btn-action" title="Post to Twitter/X">
+                                        <span class="btn-icon">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                                <!-- Custom X Logo -->
+                                                <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                                            </svg>
+                                        </span>
+                                        <span>Tweet Update</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </aside>
+            
+        </main>
+    </div>
+
+    <!-- Custom JS -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
